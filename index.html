@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Bospurrus">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#1d4a4f">
+  <title>Bospurrus Mahjong</title>
+  <link rel="icon" type="image/png" href="TemplateData/favicon.png">
+  <link rel="apple-touch-icon" href="TemplateData/apple-touch-icon.png">
+  <link rel="manifest" href="TemplateData/manifest.webmanifest">
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; background: #1f3d3a; overflow: hidden; overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%;
+      -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    /* top/left/right/bottom keep older Safari (before 14.1) happy where "inset" is unknown */
+    #wrap { position: fixed; top: 0; left: 0; right: 0; bottom: 0; inset: 0; display: flex; justify-content: center; }
+    /* phone: fill the screen; desktop: a centred portrait column */
+    #unity-canvas { height: 100%; width: 100%; max-width: calc(100vh * 0.62); background: #33615c; display: block; outline: none; touch-action: none; }
+    /* dvh follows the real visible height on phones (address bar); browsers without it keep the vh rule */
+    @supports (height: 100dvh) { #unity-canvas { max-width: calc(100dvh * 0.62); } }
+    /* the same scene as the game's launch screen: dawn over the Bosphorus, the hanging shop sign, a saying on a cream
+       card and the ferry that lights the lamps on its way across */
+    #loading { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; background: #1d4a4f; }
+    #scene { position: relative; height: 100%; width: 100%; max-width: calc(100vh * 0.62); overflow: hidden;
+      background: #e9b79a url("TemplateData/sky.jpg") center / cover no-repeat; }
+    @supports (height: 100dvh) { #scene { max-width: calc(100dvh * 0.62); } }
+    #sign { position: absolute; left: 50%; top: 0; width: 82%; max-width: 540px; transform-origin: 50% 0; transform: translateX(-50%); animation: swing 4.6s ease-in-out infinite; }
+    #sign::before { content: ""; display: block; margin: 0 16%; height: calc(8vh + 48px); border-left: 5px solid #734a2b; border-right: 5px solid #734a2b; }
+    #logo { display: block; width: 100%; margin-top: calc(-7% - 48px); position: relative; }
+    @keyframes swing { 0%,100% { transform: translateX(-50%) rotate(-.7deg); } 50% { transform: translateX(-50%) rotate(.7deg); } }
+    #card { position: absolute; left: 7%; right: 7%; top: 45%; min-height: 17%; box-sizing: border-box; padding: 4.5% 6%; border-radius: 26px; border: 5px solid #e4572e;
+      background: #fff6e0; box-shadow: 0 6px 14px rgba(26,56,66,.35); display: flex; align-items: center; justify-content: center; }
+    #msg { white-space: pre-line; text-align: center; color: #143845; font-size: clamp(16px, 4.3vw, 25px); line-height: 1.35; font-weight: 600; }
+    #msg b { display: block; margin-top: .55em; font-size: .74em; font-weight: 700; color: #9e5429; }
+    #bar { position: absolute; left: 50%; bottom: 11%; width: 74%; height: 24px; transform: translateX(-50%); border-radius: 16px; background: #0f555c; border: 3px solid #cc8050; }
+    #lamps { position: absolute; left: 3%; right: 3%; top: 50%; display: flex; justify-content: space-between; transform: translateY(-50%); }
+    #lamps i { width: 10px; height: 10px; border-radius: 50%; background: #73a8a8; transition: background .3s, box-shadow .3s; }
+    #lamps i.on { background: #ffe085; box-shadow: 0 0 12px 4px rgba(255,204,92,.75); }
+    #fill { position: absolute; left: 3%; width: 0; bottom: 100%; transition: width .25s; }
+    #ferry { position: absolute; right: -46px; bottom: -4px; width: 92px; height: 64px; background: url("TemplateData/ferry.png") center bottom/contain no-repeat; animation: rock 2.6s ease-in-out infinite; }
+    @keyframes rock { 0%,100% { transform: rotate(-2deg) translateY(0); } 50% { transform: rotate(2deg) translateY(-3px); } }
+    #pct { position: absolute; left: 50%; bottom: calc(11% - 30px); transform: translateX(-50%); color: #fff; font: 700 16px/1 system-ui, sans-serif; text-shadow: 0 0 5px #0d4048, 0 1px 3px #0d4048; }
+    @media (prefers-reduced-motion: reduce) { #sign, #ferry { animation: none; } }
+    /* New Year weeks (15 Dec - 3 Jan, as in the game): light snow over the loading scene, like the game screen */
+    #snow { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+    .flake { position: absolute; top: -12px; border-radius: 50%; background: #fff; opacity: .85; animation: fall linear infinite; }
+    @keyframes fall { to { transform: translate(var(--dx), calc(100vh + 24px)); } }
+    @media (prefers-reduced-motion: reduce) { #snow { display: none; } }
+  </style>
+</head>
+<body>
+  <div id="wrap"><canvas id="unity-canvas" tabindex="-1"></canvas></div>
+  <div id="loading"><div id="scene">
+    <div id="snow"></div>
+    <div id="sign"><img id="logo" src="TemplateData/logo.png" alt="Bospurrus Mahjong"></div>
+    <div id="card"><div id="msg"></div></div>
+    <div id="bar"><div id="lamps"></div><div id="fill"><div id="ferry"></div></div></div><div id="pct"></div>
+  </div></div>
+  <script>
+    // ---- errors. iOS Safari reports an error from the game code (which the loader runs from a blob: address) only as
+    // "Script error." with no file or line, and Unity's loader then shows a system alert for it, even when the game
+    // carries on. Such errors are only logged; a real crash (the WebAssembly runtime stopped) gets our own card with a
+    // reload button. Add ?debug to the address to see every error with its details on screen.
+    const debugMode = /[?&]debug\b/.test(location.search);
+    const errorLog = [];
+    let dbg = null;
+    const showDebug = (line) => {
+      if (!debugMode) return;
+      if (!dbg) {
+        dbg = document.createElement("pre");
+        dbg.style.cssText = "position:fixed;left:0;right:0;bottom:0;max-height:45%;overflow:auto;margin:0;padding:8px;z-index:2147483647;"
+          + "background:rgba(0,0,0,.85);color:#9f9;font:11px/1.35 monospace;white-space:pre-wrap;-webkit-user-select:text;user-select:text;";
+        document.body.appendChild(dbg);
+      }
+      dbg.textContent += line + "\n";
+    };
+    window.addEventListener("error", e => {
+      const where = e.filename ? " @ " + e.filename.split("/").pop() + ":" + e.lineno + ":" + e.colno : "";
+      const stack = e.error && e.error.stack ? "\n" + e.error.stack : "";
+      errorLog.push(String(e.message) + where);
+      showDebug("[error] " + e.message + where + stack);
+    }, true);
+    window.addEventListener("unhandledrejection", e => showDebug("[promise] " + (e.reason && (e.reason.stack || e.reason.message) || e.reason)));
+    if (debugMode) {
+      const origErr = console.error.bind(console), origWarn = console.warn.bind(console);
+      console.error = (...a) => { showDebug("[console.error] " + a.join(" ")); origErr(...a); };
+      console.warn = (...a) => { showDebug("[console.warn] " + a.join(" ")); origWarn(...a); };
+      showDebug("[debug] " + navigator.userAgent + (navigator.standalone ? "  (home screen)" : ""));
+    }
+    let crashShown = false;
+    const showCrash = () => {
+      if (crashShown) return;
+      crashShown = true;
+      const tr2 = (navigator.language || "").toLowerCase().startsWith("tr");
+      const card = document.createElement("div");
+      card.style.cssText = "position:fixed;inset:0;top:0;left:0;right:0;bottom:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;background:rgba(20,12,6,.7);";
+      card.innerHTML = '<div style="width:min(86vw,360px);background:#FFF6E8;border-radius:22px;padding:24px 20px;text-align:center;color:#4A2E1A;font:600 17px/1.4 system-ui,-apple-system,sans-serif">'
+        + (tr2 ? "Bir şeyler ters gitti. İlerlemen kayıtlı; oyunu yeniden açalım." : "Something went wrong. Your progress is saved; let's reopen the game.")
+        + '<br><button style="margin-top:16px;border:0;border-radius:14px;padding:12px 26px;background:#3d9b35;color:#fff;font:700 17px system-ui,sans-serif">'
+        + (tr2 ? "Yeniden yükle" : "Reload") + '</button></div>';
+      card.querySelector("button").onclick = () => location.reload();
+      document.body.appendChild(card);
+    };
+    // Unity calls this before its own alert; returning true means "handled"
+    const onUnityError = (message, filename, lineno) => {
+      const text = String(message || "");
+      showDebug("[unity] " + text + (filename ? " @ " + filename + ":" + lineno : ""));
+      const fatal = /abort\(|RuntimeError|unreachable|Out of memory|memory access out of bounds/i.test(text);
+      if (fatal) showCrash();
+      else console.warn("[bospurrus] ignored non-fatal error:", text);
+      return true;
+    };
+
+    const canvas = document.querySelector("#unity-canvas");
+    const loading = document.querySelector("#loading");
+    (function () {
+      const d = new Date(Date.now() + 3 * 3600 * 1000), m = d.getUTCMonth(), day = d.getUTCDate();   // Turkey time, as in the game
+      if (!((m === 11 && day >= 15) || (m === 0 && day <= 3))) return;
+      const box = document.querySelector("#snow");
+      for (let i = 0; i < 28; i++) {
+        const f = document.createElement("div"), size = 3 + Math.random() * 5;
+        f.className = "flake";
+        f.style.cssText = "left:" + (Math.random() * 100) + "%;width:" + size + "px;height:" + size + "px;--dx:" + (Math.random() * 60 - 30)
+          + "px;animation-duration:" + (6 + Math.random() * 6) + "s;animation-delay:-" + (Math.random() * 12) + "s;opacity:" + (0.5 + Math.random() * 0.4);
+        box.appendChild(f);
+      }
+    })();
+    const fill = document.querySelector("#fill");
+    const msg = document.querySelector("#msg");
+    // the game's own language order; the same sayings as in the game (written here by Tools/WebLoader.py). The author's
+    // name stays as it is, only the saying is translated
+    const lang = Math.max(0, ["tr", "en", "de", "es", "fr", "pt", "it"].indexOf((navigator.language || "en").slice(0, 2).toLowerCase()));
+    const li = (navigator.language || "").toLowerCase().startsWith("tr") ? 0 : lang || 1;
+    const tr = li === 0;
+    document.documentElement.lang = ["tr", "en", "de", "es", "fr", "pt", "it"][li];
+    const say = (t) => t[li] || t[1];
+    const quotes = /*SAYINGS*/[["Aristotle", "İyi başlamak, işin yarısıdır.", "Well begun is half done.", "Gut begonnen ist halb gewonnen.", "Bien empezado es medio hecho.", "Bien commencé, c'est à moitié fait.", "Bem começado é meio caminho andado.", "Chi ben comincia è a metà dell'opera."], ["Mustafa Kemal Atatürk", "Hayatta en hakiki mürşit ilimdir.", "The truest guide in life is knowledge.", "Der wahrste Wegweiser im Leben ist das Wissen.", "La guía más verdadera en la vida es el conocimiento.", "Le guide le plus vrai dans la vie est le savoir.", "O guia mais verdadeiro da vida é o conhecimento.", "La guida più vera nella vita è la conoscenza."], ["*", "Bir elin nesi var, iki elin sesi var.", "One hand is quiet; two hands make a clap.", "Eine Hand bleibt still, zwei Hände klatschen.", "Una mano no suena; dos manos aplauden.", "Une main reste muette, deux mains applaudissent.", "Uma mão não faz som; duas batem palmas.", "Una mano non fa rumore, due fanno un applauso."], ["Thomas Edison", "Dahilik, yüzde bir ilham ve yüzde doksan dokuz emektir.", "Genius is one percent inspiration and ninety-nine percent perspiration.", "Genie ist ein Prozent Inspiration und neunundneunzig Prozent Transpiration.", "El genio es un uno por ciento de inspiración y un noventa y nueve por ciento de transpiración.", "Le génie, c'est un pour cent d'inspiration et quatre-vingt-dix-neuf pour cent de transpiration.", "Gênio é um por cento inspiração e noventa e nove por cento transpiração.", "Il genio è l'uno per cento ispirazione e il novantanove per cento sudore."], ["Socrates", "Sorgulanmamış bir hayat yaşanmaya değmez.", "The unexamined life is not worth living.", "Ein ungeprüftes Leben ist nicht lebenswert.", "Una vida sin examen no merece ser vivida.", "Une vie sans examen ne vaut pas d'être vécue.", "Uma vida não examinada não vale a pena ser vivida.", "Una vita senza ricerca non è degna di essere vissuta."], ["*", "Sabırla koruk helva olur.", "With patience, sour grapes turn into sweets.", "Mit Geduld wird aus sauren Trauben Süßes.", "Con paciencia, la uva agria se vuelve dulce.", "Avec de la patience, le raisin vert devient douceur.", "Com paciência, a uva azeda vira doce.", "Con la pazienza l'uva acerba diventa dolce."], ["Marcus Aurelius", "Hayatımız, düşüncelerimizin eseridir.", "Our life is what our thoughts make it.", "Unser Leben ist das, wozu unsere Gedanken es machen.", "Nuestra vida es lo que nuestros pensamientos hacen de ella.", "Notre vie est ce qu'en font nos pensées.", "Nossa vida é o que nossos pensamentos fazem dela.", "La nostra vita è ciò che ne fanno i nostri pensieri."], ["Francis Bacon", "Bilgi güçtür.", "Knowledge is power.", "Wissen ist Macht.", "El conocimiento es poder.", "Le savoir, c'est le pouvoir.", "Conhecimento é poder.", "Il sapere è potere."], ["*", "İşleyen demir ışıldar.", "Iron that works keeps its shine.", "Eisen, das arbeitet, bleibt blank.", "El hierro que trabaja no pierde el brillo.", "Le fer qui travaille reste brillant.", "Ferro que trabalha não perde o brilho.", "Il ferro che lavora resta lucido."], ["Benjamin Franklin", "Bugün yapabileceğini yarına bırakma.", "Never leave till tomorrow what you can do today.", "Verschiebe nicht auf morgen, was du heute tun kannst.", "No dejes para mañana lo que puedes hacer hoy.", "Ne remets pas à demain ce que tu peux faire aujourd'hui.", "Não deixe para amanhã o que pode fazer hoje.", "Non rimandare a domani ciò che puoi fare oggi."], ["Seneca", "Zor oldukları için cesaret edemiyor değiliz; cesaret edemediğimiz için zorlar.", "It is not because things are hard that we do not dare; they are hard because we do not dare.", "Nicht weil es schwer ist, wagen wir es nicht; weil wir es nicht wagen, ist es schwer.", "No es que no nos atrevamos porque las cosas son difíciles; son difíciles porque no nos atrevemos.", "Ce n'est pas parce que c'est difficile que nous n'osons pas ; c'est parce que nous n'osons pas que c'est difficile.", "Não é por ser difícil que não ousamos; é por não ousarmos que é difícil.", "Non è perché le cose sono difficili che non osiamo; è perché non osiamo che sono difficili."], ["*", "Aç tavuk kendini darı ambarında görür.", "A hungry hen dreams of the grain store.", "Ein hungriges Huhn träumt vom Kornspeicher.", "La gallina hambrienta sueña con el granero.", "La poule affamée rêve du grenier à grains.", "Galinha com fome sonha com o celeiro.", "La gallina affamata sogna il granaio."], ["Virgil", "Yapabiliyorlar, çünkü yapabileceklerine inanıyorlar.", "They can because they think they can.", "Sie können es, weil sie glauben, dass sie es können.", "Pueden porque creen que pueden.", "Ils peuvent parce qu'ils croient pouvoir.", "Conseguem porque acreditam que conseguem.", "Possono perché credono di potere."], ["William Shakespeare", "Kısa ve öz söz, aklın ruhudur.", "Brevity is the soul of wit.", "In der Kürze liegt die Seele des Witzes.", "La brevedad es el alma del ingenio.", "La brièveté est l'âme de l'esprit.", "A brevidade é a alma do espírito.", "La brevità è l'anima dell'arguzia."], ["*", "Damlaya damlaya göl olur.", "Drop by drop, a lake is made.", "Tropfen um Tropfen wird ein See.", "Gota a gota se forma un lago.", "Goutte à goutte, on fait un lac.", "Gota a gota se faz um lago.", "Goccia dopo goccia si fa un lago."], ["Miguel de Cervantes", "Çok okuyan ve çok gezen, çok görür ve çok bilir.", "Those who read much and travel much see much and know much.", "Wer viel liest und viel reist, sieht viel und weiß viel.", "El que lee mucho y anda mucho, ve mucho y sabe mucho.", "Qui lit beaucoup et voyage beaucoup voit beaucoup et sait beaucoup.", "Quem muito lê e muito anda, muito vê e muito sabe.", "Chi legge molto e viaggia molto, vede molto e sa molto."], ["Johann Wolfgang von Goethe", "İnsan çabaladıkça yanılır.", "People err as long as they strive.", "Es irrt der Mensch, solang er strebt.", "El ser humano yerra mientras se esfuerza.", "L'homme se trompe tant qu'il cherche.", "O homem erra enquanto se esforça.", "L'uomo erra finché cerca."], ["*", "Bir fincan kahvenin kırk yıl hatırı vardır.", "A cup of coffee is remembered for forty years.", "Eine Tasse Kaffee bleibt vierzig Jahre in Erinnerung.", "Una taza de café se recuerda cuarenta años.", "Une tasse de café ne s’oublie pas avant quarante ans.", "Uma xícara de café é lembrada por quarenta anos.", "Una tazza di caffè si ricorda per quarant'anni."], ["Voltaire", "Bahçemizi ekip biçmeliyiz.", "We must tend our own garden.", "Wir müssen unseren Garten bestellen.", "Hay que cultivar nuestro jardín.", "Il faut cultiver notre jardin.", "É preciso cultivar o nosso jardim.", "Bisogna coltivare il nostro giardino."], ["Jean de La Fontaine", "Koşmak yetmez, vaktinde yola çıkmak gerek.", "Running is no use; you must set off in time.", "Rennen nützt nichts, man muss rechtzeitig losgehen.", "De nada sirve correr; hay que salir a tiempo.", "Rien ne sert de courir ; il faut partir à point.", "De nada serve correr; é preciso sair a tempo.", "Correre non serve; bisogna partire in tempo."], ["*", "Sakla samanı, gelir zamanı.", "Keep the straw; its time will come.", "Heb das Stroh auf, seine Zeit wird kommen.", "Guarda la paja, ya llegará su momento.", "Garde la paille, son heure viendra.", "Guarde a palha, a hora dela chegará.", "Conserva la paglia, verrà il suo momento."], ["Luís de Camões", "Zaman değişir, istekler de değişir.", "Times change, and so do our wishes.", "Die Zeiten ändern sich, und mit ihnen die Wünsche.", "Cambian los tiempos, cambian los deseos.", "Les temps changent, les désirs changent.", "Mudam-se os tempos, mudam-se as vontades.", "Cambiano i tempi, cambiano i desideri."]]/*END*/;
+    const proverb = /*PROVERB*/["Atasözü", "Turkish proverb", "Türkisches Sprichwort", "Proverbio turco", "Proverbe turc", "Provérbio turco", "Proverbio turco"]/*END*/;
+    const lamps = document.querySelector("#lamps");
+    for (let i = 0; i < 11; i++) lamps.appendChild(document.createElement("i"));
+    const progress = (p) => {
+      const n = Math.round(p * 100);
+      fill.style.width = (p * 94) + "%";
+      document.querySelector("#pct").textContent = tr ? "%" + n : n + "%";
+      [].forEach.call(lamps.children, (l, i) => l.classList.toggle("on", i <= p * 10 + 0.01));
+    };
+    progress(0);
+    let qi = Math.floor(Math.random() * quotes.length);
+    const showQuote = () => { if (msg.dataset.error) return; const q = quotes[qi++ % quotes.length]; msg.textContent = q[1 + li];
+      const who = document.createElement("b"); who.textContent = q[0] === "*" ? proverb[li] : q[0]; msg.appendChild(who); };
+    showQuote();
+    const quoteTimer = setInterval(showQuote, 3500);
+    const buildUrl = "Build";
+    const config = {
+      dataUrl: buildUrl + "/1e439258e1b0cf753b21970747bb47d7.data.unityweb",
+      frameworkUrl: buildUrl + "/0fc7a8593d493af6069b9e18e8c58357.framework.js.unityweb",
+      codeUrl: buildUrl + "/5bbf3bcfb398fbba633b21357afc09e8.wasm.unityweb",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "STudio3474",
+      productName: "Bospurrus Mahjong",
+      productVersion: "0.32.3",
+      // phones report 3x; 2x keeps iOS Safari inside its memory limits
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+      showBanner: (text, type) => { if (type === "error") { msg.dataset.error = "1"; msg.textContent = text; } },
+      errorHandler: onUnityError,
+      // saves (PlayerPrefs) reach the browser storage by themselves, the way Unity now recommends
+      autoSyncPersistentDataPath: true
+    };
+    // no pinch, double-tap zoom or long-press menus on the game (iOS Safari, Android Chrome)
+    document.addEventListener("gesturestart", e => e.preventDefault());
+    document.addEventListener("dblclick", e => e.preventDefault(), { passive: false });
+    canvas.addEventListener("contextmenu", e => e.preventDefault());
+    // the game needs WebGL 2 (Safari 15+, Chrome, Edge, Firefox); explain instead of showing a blank page
+    const gl2 = (() => { try { return !!document.createElement("canvas").getContext("webgl2"); } catch (e) { return false; } })();
+    if (!gl2) {
+      clearInterval(quoteTimer);
+      msg.dataset.error = "1";
+      msg.textContent = say(["Tarayıcın bu oyunu açamıyor. Chrome, Safari ya da Edge'in güncel sürümünü dene.", "Your browser can't run this game. Please try an up-to-date Chrome, Safari or Edge.",
+        "Dein Browser kann das Spiel nicht öffnen. Versuch es mit einem aktuellen Chrome, Safari oder Edge.", "Tu navegador no puede abrir el juego. Prueba con Chrome, Safari o Edge actualizados.",
+        "Ton navigateur ne peut pas ouvrir le jeu. Essaie Chrome, Safari ou Edge à jour.", "Seu navegador não consegue abrir o jogo. Tente o Chrome, Safari ou Edge atualizado.", "Il tuo browser non riesce ad aprire il gioco. Prova Chrome, Safari o Edge aggiornati."]);
+    }
+    // The game moved to this address in December 2026. Unity keeps a web save under the MD5 of the
+    // page's folder address, so a player coming from the old address would start from zero. Once, before the game starts,
+    // the old save is copied to the new place. The old one stays, and a save that already exists here is never overwritten.
+    const moveOldSave = () => new Promise((done) => {
+      const OLD = "/idbfs/0d1cd9d98e927b7341c4afb9fbd5f444", NEW = "/idbfs/a6d640a7494c6c91780de76a29dacea8";
+      if (location.hostname !== "studio3474.github.io" || !/^\/bospurrus\/(index\.html)?$/.test(location.pathname)) return done("elsewhere");
+      const timer = setTimeout(() => done("timeout"), 4000);
+      const end = (what, db) => { clearTimeout(timer); try { if (db) db.close(); } catch (e) { } done(what); };
+      try {
+        const open = indexedDB.open("/idbfs", 21);   // the name, version and store Unity's own file system uses
+        open.onupgradeneeded = () => {
+          const db = open.result;
+          const store = db.objectStoreNames.contains("FILE_DATA") ? open.transaction.objectStore("FILE_DATA") : db.createObjectStore("FILE_DATA");
+          if (!store.indexNames.contains("timestamp")) store.createIndex("timestamp", "timestamp", { unique: false });
+        };
+        open.onerror = () => end("no storage");
+        open.onblocked = () => end("blocked");
+        open.onsuccess = () => {
+          const db = open.result;
+          let result = "nothing to move";
+          const tx = db.transaction("FILE_DATA", "readwrite"), store = tx.objectStore("FILE_DATA");
+          tx.oncomplete = () => end(result, db);
+          tx.onerror = tx.onabort = () => end("failed", db);
+          store.get(NEW + "/PlayerPrefs").onsuccess = (a) => {
+            if (a.target.result) { result = "already here"; return; }
+            store.get(OLD + "/PlayerPrefs").onsuccess = (b) => {
+              if (!b.target.result) return;
+              store.get(OLD).onsuccess = (c) => {
+                if (!c.target.result) return;
+                store.put(c.target.result, NEW);
+                store.put(b.target.result, NEW + "/PlayerPrefs");
+                result = "moved";
+              };
+            };
+          };
+        };
+      } catch (e) { end("no storage"); }
+    });
+    const script = document.createElement("script");
+    script.src = buildUrl + "/215634d5c5684bdfab0d2346b3b7a5c1.loader.js";
+    script.onload = () => {
+      createUnityInstance(canvas, config, p => progress(p * 0.9))
+        .then((instance) => {
+          window.bospurrusUnity = instance;
+          // the cloud copy goes up when the tab is hidden or closed (a browser gives no "app paused" otherwise)
+          var hidden = function () { try { instance.SendMessage("BospurrusCloud", "OnPageHidden", ""); } catch (e) { } };
+          var shown = function () { try { instance.SendMessage("BospurrusCloud", "OnPageShown", ""); } catch (e) { } };
+          document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") hidden(); else shown(); });
+          window.addEventListener("pagehide", hidden);
+          window.addEventListener("pageshow", function (ev) { if (ev.persisted) shown(); });
+          // iPhone home-screen web app: the canvas runs under the notch and the home bar (like the Android game, the
+          // background and snow fill the whole screen), so the page measures those strips and tells the game, which
+          // keeps its buttons clear of them exactly as on a phone
+          var probe = document.createElement("div");
+          probe.style.cssText = "position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;"
+            + "padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+          document.body.appendChild(probe);
+          var sendInsets = function () {
+            try {
+              var cs = getComputedStyle(probe), k = canvas.clientHeight > 0 ? canvas.height / canvas.clientHeight : 1;
+              var v = [cs.paddingTop, cs.paddingBottom, cs.paddingLeft, cs.paddingRight].map(function (x) { return Math.round((parseFloat(x) || 0) * k); });
+              instance.SendMessage("BospurrusCloud", "OnSafeInsets", v.join(","));
+            } catch (e) { }
+          };
+          [300, 1500, 4000].forEach(function (t) { setTimeout(sendInsets, t); });
+          window.addEventListener("resize", function () { setTimeout(sendInsets, 200); });
+          window.addEventListener("orientationchange", function () { setTimeout(sendInsets, 400); });
+          clearInterval(quoteTimer); progress(1); setTimeout(() => { loading.style.transition = "opacity .35s"; loading.style.opacity = "0"; setTimeout(() => { loading.style.display = "none"; }, 380); }, 350); })
+        .catch(e => { msg.textContent = String(e); });
+    };
+    script.onerror = () => { msg.textContent = say(["Oyun dosyaları yüklenemedi. Sayfayı yenile.", "The game files could not be loaded. Please reload the page.", "Die Spieldateien konnten nicht geladen werden. Bitte lade die Seite neu.",
+      "No se pudieron cargar los archivos. Recarga la página.", "Les fichiers du jeu n'ont pas pu être chargés. Recharge la page.", "Não foi possível carregar os arquivos. Recarregue a página.", "Impossibile caricare i file del gioco. Ricarica la pagina."]); };
+    if (gl2) moveOldSave().then((what) => { window.bospurrusSaveMove = what; document.body.appendChild(script); });
+  </script>
+</body>
+</html>
