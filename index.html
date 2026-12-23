@@ -157,9 +157,9 @@
     const quoteTimer = setInterval(showQuote, 3500);
     const buildUrl = "Build";
     const config = {
-      dataUrl: buildUrl + "/1e439258e1b0cf753b21970747bb47d7.data.unityweb",
-      frameworkUrl: buildUrl + "/0fc7a8593d493af6069b9e18e8c58357.framework.js.unityweb",
-      codeUrl: buildUrl + "/5bbf3bcfb398fbba633b21357afc09e8.wasm.unityweb",
+      dataUrl: buildUrl + "/c7e96cdb470dd523b227a781460a73d3.data.unityweb",
+      frameworkUrl: buildUrl + "/adb5e80dcddeb67104b2ad8cc1f7d150.framework.js.unityweb",
+      codeUrl: buildUrl + "/a8266939fb60013af8fe6e2bdbf767e8.wasm.unityweb",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "STudio3474",
       productName: "Bospurrus Mahjong",
@@ -223,7 +223,7 @@
       } catch (e) { end("no storage"); }
     });
     const script = document.createElement("script");
-    script.src = buildUrl + "/215634d5c5684bdfab0d2346b3b7a5c1.loader.js";
+    script.src = buildUrl + "/a4867b85992aee1f879625bf8f72f284.loader.js";
     script.onload = () => {
       createUnityInstance(canvas, config, p => progress(p * 0.9))
         .then((instance) => {
