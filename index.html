@@ -19,48 +19,105 @@
       font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
     /* top/left/right/bottom keep older Safari (before 14.1) happy where "inset" is unknown */
     #wrap { position: fixed; top: 0; left: 0; right: 0; bottom: 0; inset: 0; display: flex; justify-content: center; }
-    /* phone: fill the screen; desktop: a centred portrait column */
-    #unity-canvas { height: 100%; width: 100%; max-width: calc(100vh * 0.62); background: #33615c; display: block; outline: none; touch-action: none; }
+    /* --col: the game's width. An upright screen (phone, tablet, unfolded phone) is filled edge to edge, as in the app;
+       a wide one (PC, a tablet on its side) gets a centred portrait column with the season's sky out of focus behind it */
+    :root { --col: calc(100vh * 0.62); }
     /* dvh follows the real visible height on phones (address bar); browsers without it keep the vh rule */
-    @supports (height: 100dvh) { #unity-canvas { max-width: calc(100dvh * 0.62); } }
-    /* the same scene as the game's launch screen: dawn over the Bosphorus, the hanging shop sign, a saying on a cream
-       card and the ferry that lights the lamps on its way across */
-    #loading { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; background: #1d4a4f; }
-    #scene { position: relative; height: 100%; width: 100%; max-width: calc(100vh * 0.62); overflow: hidden;
-      background: #e9b79a url("TemplateData/sky.jpg") center / cover no-repeat; }
-    @supports (height: 100dvh) { #scene { max-width: calc(100dvh * 0.62); } }
-    #sign { position: absolute; left: 50%; top: 0; width: 82%; max-width: 540px; transform-origin: 50% 0; transform: translateX(-50%); animation: swing 4.6s ease-in-out infinite; }
-    #sign::before { content: ""; display: block; margin: 0 16%; height: calc(8vh + 48px); border-left: 5px solid #734a2b; border-right: 5px solid #734a2b; }
-    #logo { display: block; width: 100%; margin-top: calc(-7% - 48px); position: relative; }
-    @keyframes swing { 0%,100% { transform: translateX(-50%) rotate(-.7deg); } 50% { transform: translateX(-50%) rotate(.7deg); } }
-    #card { position: absolute; left: 7%; right: 7%; top: 45%; min-height: 17%; box-sizing: border-box; padding: 4.5% 6%; border-radius: 26px; border: 5px solid #e4572e;
-      background: #fff6e0; box-shadow: 0 6px 14px rgba(26,56,66,.35); display: flex; align-items: center; justify-content: center; }
-    #msg { white-space: pre-line; text-align: center; color: #143845; font-size: clamp(16px, 4.3vw, 25px); line-height: 1.35; font-weight: 600; }
-    #msg b { display: block; margin-top: .55em; font-size: .74em; font-weight: 700; color: #9e5429; }
-    #bar { position: absolute; left: 50%; bottom: 11%; width: 74%; height: 24px; transform: translateX(-50%); border-radius: 16px; background: #0f555c; border: 3px solid #cc8050; }
-    #lamps { position: absolute; left: 3%; right: 3%; top: 50%; display: flex; justify-content: space-between; transform: translateY(-50%); }
-    #lamps i { width: 10px; height: 10px; border-radius: 50%; background: #73a8a8; transition: background .3s, box-shadow .3s; }
-    #lamps i.on { background: #ffe085; box-shadow: 0 0 12px 4px rgba(255,204,92,.75); }
-    #fill { position: absolute; left: 3%; width: 0; bottom: 100%; transition: width .25s; }
-    #ferry { position: absolute; right: -46px; bottom: -4px; width: 92px; height: 64px; background: url("TemplateData/ferry.png") center bottom/contain no-repeat; animation: rock 2.6s ease-in-out infinite; }
-    @keyframes rock { 0%,100% { transform: rotate(-2deg) translateY(0); } 50% { transform: rotate(2deg) translateY(-3px); } }
-    #pct { position: absolute; left: 50%; bottom: calc(11% - 30px); transform: translateX(-50%); color: #fff; font: 700 16px/1 system-ui, sans-serif; text-shadow: 0 0 5px #0d4048, 0 1px 3px #0d4048; }
-    @media (prefers-reduced-motion: reduce) { #sign, #ferry { animation: none; } }
-    /* New Year weeks (15 Dec - 3 Jan, as in the game): light snow over the loading scene, like the game screen */
-    #snow { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-    .flake { position: absolute; top: -12px; border-radius: 50%; background: #fff; opacity: .85; animation: fall linear infinite; }
-    @keyframes fall { to { transform: translate(var(--dx), calc(100vh + 24px)); } }
-    @media (prefers-reduced-motion: reduce) { #snow { display: none; } }
+    @supports (height: 100dvh) { :root { --col: calc(100dvh * 0.62); } }
+    @media (max-aspect-ratio: 1/1) { :root { --col: 100vw; } }
+    #sides { position: fixed; top: -30px; left: -30px; right: -30px; bottom: -30px; background: #1d4a4f center 62% / cover no-repeat; -webkit-filter: blur(9px) brightness(.62); filter: blur(9px) brightness(.62); }
+    @media (max-aspect-ratio: 1/1) { #sides { display: none; } }
+    @media (min-aspect-ratio: 1/1) { #unity-canvas, #scene { box-shadow: 0 0 0 4px #b8703a, 0 0 44px 8px rgba(8,28,34,.6); } }
+    /* PC: full screen on and off, out of the game's way in the margin */
+    #full { position: fixed; right: 22px; bottom: 22px; z-index: 5; width: 56px; height: 56px; padding: 0; display: none; border: 4px solid #b8703a; border-radius: 50%; background: #0f6e73; color: #fff1d6; cursor: pointer; }
+    #full:hover { background: #14858b; } #full:focus-visible { outline: 3px solid #fff1d6; outline-offset: 3px; }
+    #full svg { display: block; width: 26px; height: 26px; margin: auto; }
+    @media (min-aspect-ratio: 1/1) and (hover: hover) and (pointer: fine) { #full.can { display: block; } }
+    /* a phone on its side: the board would be a stamp, so ask for upright */
+    #turn { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 2147482000; display: none; flex-direction: column; align-items: center; justify-content: center; background: #0f6e73; color: #fff1d6; text-align: center; font: 700 20px/1.35 system-ui, -apple-system, sans-serif; }
+    #turn.on { display: flex; }
+    #turn svg { width: 84px; height: 84px; margin-bottom: 14px; animation: upright 2.4s ease-in-out infinite; }
+    @keyframes upright { 0%,20% { transform: rotate(90deg); } 60%,100% { transform: none; } }
+    #unity-canvas { height: 100%; width: 100%; max-width: var(--col); background: #33615c; display: block; outline: none; touch-action: none; }
+    /* the same scene as the game's opening: our cat waits for the ferry on the pier, the shop sign hangs under a string of
+       bulbs, a ferry ticket carries a saying. One unit (--u) is the game's canvas unit: a 1080th of the scene's width */
+    #loading { position: fixed; top: 0; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; }
+    #scene { position: relative; height: 100%; width: 100%; max-width: var(--col); overflow: hidden; background: #8cbdbd; --u: 0.36px; }
+    #scene img { display: block; }
+    #view { position: absolute; left: 50%; bottom: 0; background: center / 100% 100% no-repeat; }
+    #view > * { position: absolute; }
+    #ferry { left: 2%; bottom: 29.15%; width: 21.5%; margin-left: -10.75%; transition: left .6s cubic-bezier(.3,.6,.4,1); }
+    #ferry img { width: 100%; animation: swell 3.7s ease-in-out infinite; transform-origin: 50% 100%; }
+    #ferry .mirror { position: absolute; left: 0; top: 94%; height: 62%; transform: scaleY(-1); opacity: .2; animation: none; }
+    @keyframes swell { 0%,100% { transform: rotate(-.7deg); } 50% { transform: rotate(.7deg) translateY(-1px); } }
+    #ferry i { position: absolute; left: 44%; top: -4%; width: 13%; padding-top: 13%; border-radius: 50%; background: radial-gradient(closest-side, #fff, rgba(255,255,255,0)); opacity: 0; animation: puff 2.6s linear infinite; }
+    #ferry i:nth-of-type(2) { animation-delay: -.9s; } #ferry i:nth-of-type(3) { animation-delay: -1.75s; }
+    @keyframes puff { 0% { transform: scale(.4); opacity: 0; } 45% { opacity: .6; } 100% { transform: translate(-260%, -200%) scale(1.8); opacity: 0; } }
+    .gull { position: absolute; width: 23%; padding-top: 18.4%; background: url("TemplateData/gulls.png") 0 0 / 400% 100% no-repeat; animation: flap .56s steps(1) infinite, glide 6.2s ease-in-out infinite; }
+    @keyframes flap { 0% { background-position: 0 0; } 25% { background-position: 33.333% 0; } 50% { background-position: 66.667% 0; } 75% { background-position: 100% 0; } }
+    @keyframes glide { 0%,100% { transform: translate(0,0) rotate(3deg); } 30% { transform: translate(24%,-34%) rotate(-4deg); } 70% { transform: translate(-18%,20%) rotate(4deg); } }
+    .glint { width: 2.6%; padding-top: .5%; border-radius: 50%; background: radial-gradient(closest-side, #fffbe6, rgba(255,240,205,0)); animation: twinkle 3.3s ease-in-out infinite; }
+    @keyframes twinkle { 0%,55%,100% { opacity: 0; transform: scaleX(.6); } 78% { opacity: .95; transform: scaleX(1.25); } }
+    .steam { width: 3%; padding-top: 4.4%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,255,255,.9), rgba(255,255,255,0)); opacity: 0; animation: steam 3s linear infinite; }
+    @keyframes steam { 0% { transform: scale(.5); opacity: 0; } 45% { opacity: .3; } 100% { transform: translate(25%, -210%) scale(1.5); opacity: 0; } }
+    #weather { position: absolute; inset: 0; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; overflow: hidden; }
+    .bit { position: absolute; top: -20px; animation: fall linear infinite; }
+    @keyframes fall { to { transform: translate(var(--dx), calc(100vh + 40px)) rotate(var(--r)); } }
+    #garland { position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--u) * 240); }
+    #garland svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+    #garland b { position: absolute; width: calc(var(--u) * 62); height: calc(var(--u) * 110); margin-left: calc(var(--u) * -31); transform-origin: 50% 0;
+      background: url("TemplateData/lamp-off.png") center / 100% 100% no-repeat; animation: hang 4.2s ease-in-out infinite; }
+    #garland b::before { content: ""; position: absolute; left: -100%; right: -100%; top: 16%; padding-top: 300%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,204,97,.62), rgba(255,204,97,0)); opacity: 0; transition: opacity .3s; }
+    #garland b::after { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: url("TemplateData/lamp-on.png") center / 100% 100% no-repeat; opacity: 0; transition: opacity .25s; }
+    #garland b.on::before, #garland b.on::after { opacity: 1; }
+    @keyframes hang { 0%,100% { transform: rotate(-2.6deg); } 50% { transform: rotate(2.6deg); } }
+    #sign { position: absolute; left: 50%; top: 0; width: calc(var(--u) * 880); margin-left: calc(var(--u) * -440); transform-origin: 50% -100vh; animation: arrive .7s cubic-bezier(.2,1.25,.4,1) both, swing 4.8s ease-in-out .7s infinite; }
+    #sign::before { content: ""; position: absolute; left: calc(var(--u) * 139); right: calc(var(--u) * 139); top: -100vh; bottom: 60%; border-left: calc(var(--u) * 11) solid #8f6138; border-right: calc(var(--u) * 11) solid #8f6138; }
+    #logo { position: relative; width: 100%; }
+    @keyframes arrive { from { transform: translateY(-110%); } to { transform: none; } }
+    @keyframes swing { 0%,100% { transform: rotate(-.22deg); } 50% { transform: rotate(.22deg); } }
+    #ticket { position: absolute; left: 50%; width: calc(var(--u) * 960); height: calc(var(--u) * 424); margin: calc(var(--u) * -212) 0 0 calc(var(--u) * -480); color: #143845;
+      background: url("TemplateData/ticket.png") center / 100% 100% no-repeat; -webkit-filter: drop-shadow(0 4px 5px rgba(13,36,51,.3)); filter: drop-shadow(0 4px 5px rgba(13,36,51,.3));
+      transform: rotate(-1.3deg); animation: slide .75s cubic-bezier(.16,1,.3,1) .15s backwards; }
+    @keyframes slide { from { transform: translateX(130%) rotate(7deg); } }
+    #ticket > * { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; }
+    #head { left: 12%; width: 53%; top: 8.5%; height: 12%; color: #fffbf0; font: 700 calc(var(--u) * 34)/1 system-ui, sans-serif; }
+    #way { left: 76%; width: 17%; top: 8.5%; height: 12%; color: #fffbf0; font: 700 calc(var(--u) * 28)/1 system-ui, sans-serif; white-space: nowrap; }
+    #msg { left: 7%; width: 64%; top: 23%; height: 43%; font-size: calc(var(--u) * 44); line-height: 1.24; font-weight: 600; white-space: pre-line; }
+    #who { right: 29.5%; width: 38%; white-space: nowrap; top: 73%; height: 12%; justify-content: flex-end !important; color: #9e4521; font: 700 calc(var(--u) * 31)/1.05 system-ui, sans-serif; }
+    #ghost { left: 76.4%; width: 18.6%; top: 35.5%; opacity: .14; transform: rotate(-13deg); -webkit-filter: grayscale(.9); filter: grayscale(.9); }
+    #stamp { left: 76.4%; width: 18.6%; top: 35.5%; opacity: 0; transform: rotate(-13deg) scale(2.1); transition: opacity .13s, transform .13s ease-in; }
+    .landed #stamp { opacity: 1; transform: rotate(-13deg); } .landed #ghost { opacity: 0; }
+    .tile { width: 13%; height: 37%; background: #0f8f5a; border-radius: calc(var(--u) * 16); transition: transform .22s; }
+    .tile img { position: absolute; left: 0; top: 0; width: 94.5%; height: 95.5%; box-sizing: border-box; padding: 6%; object-fit: contain; background: #fffdf4; border-radius: calc(var(--u) * 16); }
+    #t1 { left: 1.4%; top: 73%; transform: rotate(-8deg); animation: drop .5s ease-in .7s backwards; } #t2 { left: 16.2%; top: 76%; transform: rotate(6deg); animation: drop .5s ease-in .84s backwards; }
+    @keyframes drop { from { transform: translateY(-420%) rotate(30deg); } }
+    .landed #t1 { transform: translate(5%, -8%) rotate(7deg); } .landed #t2 { transform: translate(-5%, -8%) rotate(-7deg); }
+    /* the game's enamel bar on the pier */
+    #bar { position: absolute; left: 50%; bottom: calc(var(--u) * 54); width: calc(var(--u) * 700); height: calc(var(--u) * 60); margin-left: calc(var(--u) * -350); box-sizing: border-box;
+      border: calc(var(--u) * 6) solid #b8703a; border-radius: calc(var(--u) * 30); background: #0a4448; overflow: hidden; box-shadow: 0 2px 5px rgba(20,12,6,.45); }
+    #fill { position: relative; overflow: hidden; height: 100%; width: 0; min-width: calc(var(--u) * 48); border-radius: calc(var(--u) * 24); background: linear-gradient(#ffd978, #ffb82b 45%, #ee9a17); transition: width .3s; }
+    /* the words twice: cream on the empty channel, navy inside the fill, which clips its own copy */
+    .brew { position: absolute; left: 0; top: 0; width: calc(var(--u) * 688); height: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 calc(var(--u) * 28); color: #fffae8; font: 700 calc(var(--u) * 30)/1 system-ui, sans-serif; white-space: nowrap; }
+    #fill .brew { color: #143845; }
+    @media (prefers-reduced-motion: reduce) { #turn svg { animation: none; } #scene *, #scene *::before { animation: none !important; } #weather { display: none; } }
   </style>
 </head>
 <body>
+  <div id="sides"></div>
   <div id="wrap"><canvas id="unity-canvas" tabindex="-1"></canvas></div>
   <div id="loading"><div id="scene">
-    <div id="snow"></div>
-    <div id="sign"><img id="logo" src="TemplateData/logo.png" alt="Bospurrus Mahjong"></div>
-    <div id="card"><div id="msg"></div></div>
-    <div id="bar"><div id="lamps"></div><div id="fill"><div id="ferry"></div></div></div><div id="pct"></div>
+    <div id="view"><div id="ferry"><i></i><i></i><i></i><img class="mirror" src="TemplateData/ferry.png" alt=""><img src="TemplateData/ferry.png" alt=""></div></div>
+    <div id="weather"></div>
+    <div id="garland"></div>
+    <div id="bar"><div class="brew"><span></span><span class="pct"></span></div><div id="fill"><div class="brew"><span></span><span class="pct"></span></div></div></div>
+    <div id="sign"><img id="logo" alt="Bospurrus Mahjong"></div>
+    <div id="ticket"><div id="head"></div><div id="way"></div><div id="msg"></div><div id="who"></div><img id="ghost" src="TemplateData/stamp.png" alt=""><img id="stamp" src="TemplateData/stamp.png" alt="">
+      <div class="tile" id="t1"><img src="TemplateData/tulip.png" alt=""></div><div class="tile" id="t2"><img src="TemplateData/tulip.png" alt=""></div></div>
   </div></div>
+  <button id="full" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/></svg></button>
+  <div id="turn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="2.6"/><path d="M10.5 18.8h3"/></svg><div></div></div>
   <script>
     // ---- errors. iOS Safari reports an error from the game code (which the loader runs from a blob: address) only as
     // "Script error." with no file or line, and Unity's loader then shows a system alert for it, even when the game
@@ -101,7 +158,7 @@
       card.style.cssText = "position:fixed;inset:0;top:0;left:0;right:0;bottom:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;background:rgba(20,12,6,.7);";
       card.innerHTML = '<div style="width:min(86vw,360px);background:#FFF6E8;border-radius:22px;padding:24px 20px;text-align:center;color:#4A2E1A;font:600 17px/1.4 system-ui,-apple-system,sans-serif">'
         + (tr2 ? "Bir şeyler ters gitti. İlerlemen kayıtlı; oyunu yeniden açalım." : "Something went wrong. Your progress is saved; let's reopen the game.")
-        + '<br><button style="margin-top:16px;border:0;border-radius:14px;padding:12px 26px;background:#3d9b35;color:#fff;font:700 17px system-ui,sans-serif">'
+        + '<br><button style="margin-top:16px;border:0;border-radius:14px;padding:12px 26px;background:#0f6e73;color:#fff;font:700 17px system-ui,sans-serif">'
         + (tr2 ? "Yeniden yükle" : "Reload") + '</button></div>';
       card.querySelector("button").onclick = () => location.reload();
       document.body.appendChild(card);
@@ -118,19 +175,64 @@
 
     const canvas = document.querySelector("#unity-canvas");
     const loading = document.querySelector("#loading");
-    (function () {
-      const d = new Date(Date.now() + 3 * 3600 * 1000), m = d.getUTCMonth(), day = d.getUTCDate();   // Turkey time, as in the game
-      if (!((m === 11 && day >= 15) || (m === 0 && day <= 3))) return;
-      const box = document.querySelector("#snow");
-      for (let i = 0; i < 28; i++) {
-        const f = document.createElement("div"), size = 3 + Math.random() * 5;
-        f.className = "flake";
-        f.style.cssText = "left:" + (Math.random() * 100) + "%;width:" + size + "px;height:" + size + "px;--dx:" + (Math.random() * 60 - 30)
-          + "px;animation-duration:" + (6 + Math.random() * 6) + "s;animation-delay:-" + (Math.random() * 12) + "s;opacity:" + (0.5 + Math.random() * 0.4);
-        box.appendChild(f);
-      }
+    // ---- which picture: a festival first, then the time of year (Core.SeasonPacks.Opening; Turkey time, as in the game).
+    // The Ramadan table and the bayrams show in Turkish only; their dates are written here by Tools/WebLoader.py
+    const moonDays = /*MOON*/[[20270208, 20270309, 20270516], [20280128, 20280226, 20280505], [20290116, 20290214, 20290424], [20300105, 20300204, 20300413], [20301226, 20310124, 20310402], [20311215, 20320114, 20320322], [20321204, 20330102, 20330311], [20331123, 20331223, 20340301], [20341112, 20341212, 20350218], [20351101, 20351201, 20360207]]/*END*/;
+    const season = (() => {
+      const d = new Date(Date.now() + 3 * 3600 * 1000), m = d.getUTCMonth() + 1, day = d.getUTCDate(), key = d.getUTCFullYear() * 10000 + m * 100 + day;
+      const asked = /[?&]scene=([a-z]+)/.exec(location.search);
+      if (asked && ["base", "winter", "valentine", "spring", "autumn", "ramazan", "seker"].includes(asked[1])) return asked[1];
+      const today = Date.UTC(d.getUTCFullYear(), m - 1, day), at = (k) => Date.UTC(Math.floor(k / 10000), Math.floor(k / 100) % 100 - 1, k % 100), DAY = 86400000;
+      const local = (navigator.language || "").toLowerCase().startsWith("tr");
+      if (local && moonDays.some(([r, s, k]) => (today >= at(s) && today < at(s) + 3 * DAY) || (today >= at(k) && today < at(k) + 4 * DAY))) return "seker";
+      if ((m === 12 && day >= 15) || (m === 1 && day <= 3)) return "winter";
+      if (local && moonDays.some(([r, s]) => today >= at(r) && today < at(s))) return "ramazan";
+      if (m === 2 && day >= 10 && day <= 16) return "valentine";
+      return m === 12 || m <= 2 ? "winter" : m === 4 || m === 5 ? "spring" : m === 10 || m === 11 ? "autumn" : "base";
     })();
-    const fill = document.querySelector("#fill");
+    const scene = document.querySelector("#scene"), view = document.querySelector("#view"), ferry = document.querySelector("#ferry");
+    view.style.backgroundImage = 'url("TemplateData/sky-' + season + '.jpg")';
+    document.querySelector("#sides").style.backgroundImage = view.style.backgroundImage;
+    // New Year weeks (15 Dec - 3 Jan): the snowy sign, as in the game
+    const day = new Date(Date.now() + 3 * 3600 * 1000), newYear = (day.getUTCMonth() === 11 && day.getUTCDate() >= 15) || (day.getUTCMonth() === 0 && day.getUTCDate() <= 3);
+    document.querySelector("#logo").src = "TemplateData/logo" + (newYear ? "-winter" : "") + ".png";
+    const bulbs = [];
+    const layout = () => {
+      // the same places as in the game (HudOpening.cs), measured in its canvas units
+      const w = scene.clientWidth, h = scene.clientHeight, u = w / 1080, H = h / u, tall = Math.max(h, w * 16 / 9);
+      scene.style.setProperty("--u", u + "px");
+      view.style.height = tall + "px"; view.style.width = tall * 9 / 16 + "px"; view.style.marginLeft = -tall * 9 / 32 + "px";
+      const fit = Math.min(1, Math.max(0.7, (H - tall / u * 0.36) / 1140)), sign = Math.max(446, H * 0.205) * fit, horizon = H - tall / u * 0.405;
+      const top = document.querySelector("#sign"), ticket = document.querySelector("#ticket");
+      top.style.setProperty("--u", u * fit + "px"); ticket.style.setProperty("--u", u * fit + "px");
+      top.style.top = (sign - 245 * fit) * u + "px";
+      ticket.style.top = Math.max(sign + 462 * fit, Math.min((sign + 245 * fit + horizon) / 2, H - tall / u * 0.36 - 212 * fit)) * u + "px";
+    };
+    (() => {
+      const box = document.querySelector("#garland"), N = 9, y = (x) => 6 + 4 * 92 * ((x + 60) / 1200) * (1 - (x + 60) / 1200);
+      let path = "M-60 6"; for (let x = -30; x <= 1140; x += 30) path += "L" + x + " " + y(x).toFixed(1);
+      box.innerHTML = '<svg viewBox="0 0 1080 240" preserveAspectRatio="none"><path d="' + path + '" fill="none" stroke="#2b333d" stroke-width="7"/></svg>';
+      for (let i = 0; i < N; i++) {
+        const b = document.createElement("b"), x = -60 + 1200 * (i + 0.5) / N;
+        b.style.cssText = "left:" + (x / 10.8) + "%;top:calc(var(--u) * " + (y(x) - 7).toFixed(1) + ");animation-delay:-" + (i * 0.6) + "s";
+        box.appendChild(b); bulbs.push(b);
+      }
+      const add = (cls, css) => { const e = document.createElement("div"); e.className = cls; e.style.cssText = css; view.appendChild(e); };
+      for (let i = 0; i < 12; i++) { const d = Math.random(); add("glint", "left:" + (61.7 + (Math.random() * 6 - 3) * (1 + d * 1.6)) + "%;top:" + (71.5 + d * 12.5) + "%;animation-delay:-" + (Math.random() * 3.3) + "s"); }
+      for (let i = 0; i < 3; i++) add("steam", "left:" + (season === "seker" ? 58.3 : 49.8) + "%;top:84.5%;animation-delay:-" + i + "s");
+      for (let i = 0; i < 2; i++) { const g = document.createElement("div"); g.className = "gull"; g.style.cssText = "left:" + (-14 - i * 24) + "%;top:" + (-30 + i * 26) + "%;animation-delay:-" + (i * 0.2) + "s,-" + (i * 2.4) + "s"; ferry.appendChild(g); }
+      // snow in winter, leaves in autumn, petals in spring and at the festivals; a clear dawn and Ramadan evenings need nothing
+      const kinds = { winter: ["#fff"], autumn: ["#ed8029", "#db4d1f"], spring: ["#ffbdd1"], valentine: ["#ff9db8", "#e5506a"], seker: ["#ffbdd1", "#fff4c9"] }, tint = kinds[season];
+      if (tint) for (let i = 0; i < (season === "winter" ? 28 : 12); i++) {
+        const f = document.createElement("div"), size = season === "winter" ? 3 + Math.random() * 5 : 8 + Math.random() * 6;
+        f.className = "bit";
+        f.style.cssText = "left:" + (Math.random() * 100) + "%;width:" + size + "px;height:" + size * (season === "winter" ? 1 : 0.55) + "px;border-radius:" + (season === "winter" ? "50%" : "80% 10% 80% 10%")
+          + ";background:" + tint[i % tint.length] + ";--dx:" + (Math.random() * 80 - 40) + "px;--r:" + (season === "winter" ? 0 : 500) + "deg;animation-duration:" + (6 + Math.random() * 6)
+          + "s;animation-delay:-" + (Math.random() * 12) + "s;opacity:" + (0.55 + Math.random() * 0.4);
+        document.querySelector("#weather").appendChild(f);
+      }
+      layout(); window.addEventListener("resize", layout);
+    })();
     const msg = document.querySelector("#msg");
     // the game's own language order; the same sayings as in the game (written here by Tools/WebLoader.py). The author's
     // name stays as it is, only the saying is translated
@@ -139,34 +241,60 @@
     const tr = li === 0;
     document.documentElement.lang = ["tr", "en", "de", "es", "fr", "pt", "it"][li];
     const say = (t) => t[li] || t[1];
-    const quotes = /*SAYINGS*/[["Aristotle", "İyi başlamak, işin yarısıdır.", "Well begun is half done.", "Gut begonnen ist halb gewonnen.", "Bien empezado es medio hecho.", "Bien commencé, c'est à moitié fait.", "Bem começado é meio caminho andado.", "Chi ben comincia è a metà dell'opera."], ["Mustafa Kemal Atatürk", "Hayatta en hakiki mürşit ilimdir.", "The truest guide in life is knowledge.", "Der wahrste Wegweiser im Leben ist das Wissen.", "La guía más verdadera en la vida es el conocimiento.", "Le guide le plus vrai dans la vie est le savoir.", "O guia mais verdadeiro da vida é o conhecimento.", "La guida più vera nella vita è la conoscenza."], ["*", "Bir elin nesi var, iki elin sesi var.", "One hand is quiet; two hands make a clap.", "Eine Hand bleibt still, zwei Hände klatschen.", "Una mano no suena; dos manos aplauden.", "Une main reste muette, deux mains applaudissent.", "Uma mão não faz som; duas batem palmas.", "Una mano non fa rumore, due fanno un applauso."], ["Thomas Edison", "Dahilik, yüzde bir ilham ve yüzde doksan dokuz emektir.", "Genius is one percent inspiration and ninety-nine percent perspiration.", "Genie ist ein Prozent Inspiration und neunundneunzig Prozent Transpiration.", "El genio es un uno por ciento de inspiración y un noventa y nueve por ciento de transpiración.", "Le génie, c'est un pour cent d'inspiration et quatre-vingt-dix-neuf pour cent de transpiration.", "Gênio é um por cento inspiração e noventa e nove por cento transpiração.", "Il genio è l'uno per cento ispirazione e il novantanove per cento sudore."], ["Socrates", "Sorgulanmamış bir hayat yaşanmaya değmez.", "The unexamined life is not worth living.", "Ein ungeprüftes Leben ist nicht lebenswert.", "Una vida sin examen no merece ser vivida.", "Une vie sans examen ne vaut pas d'être vécue.", "Uma vida não examinada não vale a pena ser vivida.", "Una vita senza ricerca non è degna di essere vissuta."], ["*", "Sabırla koruk helva olur.", "With patience, sour grapes turn into sweets.", "Mit Geduld wird aus sauren Trauben Süßes.", "Con paciencia, la uva agria se vuelve dulce.", "Avec de la patience, le raisin vert devient douceur.", "Com paciência, a uva azeda vira doce.", "Con la pazienza l'uva acerba diventa dolce."], ["Marcus Aurelius", "Hayatımız, düşüncelerimizin eseridir.", "Our life is what our thoughts make it.", "Unser Leben ist das, wozu unsere Gedanken es machen.", "Nuestra vida es lo que nuestros pensamientos hacen de ella.", "Notre vie est ce qu'en font nos pensées.", "Nossa vida é o que nossos pensamentos fazem dela.", "La nostra vita è ciò che ne fanno i nostri pensieri."], ["Francis Bacon", "Bilgi güçtür.", "Knowledge is power.", "Wissen ist Macht.", "El conocimiento es poder.", "Le savoir, c'est le pouvoir.", "Conhecimento é poder.", "Il sapere è potere."], ["*", "İşleyen demir ışıldar.", "Iron that works keeps its shine.", "Eisen, das arbeitet, bleibt blank.", "El hierro que trabaja no pierde el brillo.", "Le fer qui travaille reste brillant.", "Ferro que trabalha não perde o brilho.", "Il ferro che lavora resta lucido."], ["Benjamin Franklin", "Bugün yapabileceğini yarına bırakma.", "Never leave till tomorrow what you can do today.", "Verschiebe nicht auf morgen, was du heute tun kannst.", "No dejes para mañana lo que puedes hacer hoy.", "Ne remets pas à demain ce que tu peux faire aujourd'hui.", "Não deixe para amanhã o que pode fazer hoje.", "Non rimandare a domani ciò che puoi fare oggi."], ["Seneca", "Zor oldukları için cesaret edemiyor değiliz; cesaret edemediğimiz için zorlar.", "It is not because things are hard that we do not dare; they are hard because we do not dare.", "Nicht weil es schwer ist, wagen wir es nicht; weil wir es nicht wagen, ist es schwer.", "No es que no nos atrevamos porque las cosas son difíciles; son difíciles porque no nos atrevemos.", "Ce n'est pas parce que c'est difficile que nous n'osons pas ; c'est parce que nous n'osons pas que c'est difficile.", "Não é por ser difícil que não ousamos; é por não ousarmos que é difícil.", "Non è perché le cose sono difficili che non osiamo; è perché non osiamo che sono difficili."], ["*", "Aç tavuk kendini darı ambarında görür.", "A hungry hen dreams of the grain store.", "Ein hungriges Huhn träumt vom Kornspeicher.", "La gallina hambrienta sueña con el granero.", "La poule affamée rêve du grenier à grains.", "Galinha com fome sonha com o celeiro.", "La gallina affamata sogna il granaio."], ["Virgil", "Yapabiliyorlar, çünkü yapabileceklerine inanıyorlar.", "They can because they think they can.", "Sie können es, weil sie glauben, dass sie es können.", "Pueden porque creen que pueden.", "Ils peuvent parce qu'ils croient pouvoir.", "Conseguem porque acreditam que conseguem.", "Possono perché credono di potere."], ["William Shakespeare", "Kısa ve öz söz, aklın ruhudur.", "Brevity is the soul of wit.", "In der Kürze liegt die Seele des Witzes.", "La brevedad es el alma del ingenio.", "La brièveté est l'âme de l'esprit.", "A brevidade é a alma do espírito.", "La brevità è l'anima dell'arguzia."], ["*", "Damlaya damlaya göl olur.", "Drop by drop, a lake is made.", "Tropfen um Tropfen wird ein See.", "Gota a gota se forma un lago.", "Goutte à goutte, on fait un lac.", "Gota a gota se faz um lago.", "Goccia dopo goccia si fa un lago."], ["Miguel de Cervantes", "Çok okuyan ve çok gezen, çok görür ve çok bilir.", "Those who read much and travel much see much and know much.", "Wer viel liest und viel reist, sieht viel und weiß viel.", "El que lee mucho y anda mucho, ve mucho y sabe mucho.", "Qui lit beaucoup et voyage beaucoup voit beaucoup et sait beaucoup.", "Quem muito lê e muito anda, muito vê e muito sabe.", "Chi legge molto e viaggia molto, vede molto e sa molto."], ["Johann Wolfgang von Goethe", "İnsan çabaladıkça yanılır.", "People err as long as they strive.", "Es irrt der Mensch, solang er strebt.", "El ser humano yerra mientras se esfuerza.", "L'homme se trompe tant qu'il cherche.", "O homem erra enquanto se esforça.", "L'uomo erra finché cerca."], ["*", "Bir fincan kahvenin kırk yıl hatırı vardır.", "A cup of coffee is remembered for forty years.", "Eine Tasse Kaffee bleibt vierzig Jahre in Erinnerung.", "Una taza de café se recuerda cuarenta años.", "Une tasse de café ne s’oublie pas avant quarante ans.", "Uma xícara de café é lembrada por quarenta anos.", "Una tazza di caffè si ricorda per quarant'anni."], ["Voltaire", "Bahçemizi ekip biçmeliyiz.", "We must tend our own garden.", "Wir müssen unseren Garten bestellen.", "Hay que cultivar nuestro jardín.", "Il faut cultiver notre jardin.", "É preciso cultivar o nosso jardim.", "Bisogna coltivare il nostro giardino."], ["Jean de La Fontaine", "Koşmak yetmez, vaktinde yola çıkmak gerek.", "Running is no use; you must set off in time.", "Rennen nützt nichts, man muss rechtzeitig losgehen.", "De nada sirve correr; hay que salir a tiempo.", "Rien ne sert de courir ; il faut partir à point.", "De nada serve correr; é preciso sair a tempo.", "Correre non serve; bisogna partire in tempo."], ["*", "Sakla samanı, gelir zamanı.", "Keep the straw; its time will come.", "Heb das Stroh auf, seine Zeit wird kommen.", "Guarda la paja, ya llegará su momento.", "Garde la paille, son heure viendra.", "Guarde a palha, a hora dela chegará.", "Conserva la paglia, verrà il suo momento."], ["Luís de Camões", "Zaman değişir, istekler de değişir.", "Times change, and so do our wishes.", "Die Zeiten ändern sich, und mit ihnen die Wünsche.", "Cambian los tiempos, cambian los deseos.", "Les temps changent, les désirs changent.", "Mudam-se os tempos, mudam-se as vontades.", "Cambiano i tempi, cambiano i desideri."]]/*END*/;
+    // full screen (PC): the page's own button; F11 and Escape work as everywhere
+    const full = document.querySelector("#full"), root = document.documentElement;
+    if (document.fullscreenEnabled && root.requestFullscreen) full.classList.add("can");
+    const nameFull = () => { full.title = say(document.fullscreenElement
+      ? ["Tam ekrandan çık", "Exit full screen", "Vollbild beenden", "Salir de pantalla completa", "Quitter le plein écran", "Sair da tela cheia", "Esci da schermo intero"]
+      : ["Tam ekran", "Full screen", "Vollbild", "Pantalla completa", "Plein écran", "Tela cheia", "Schermo intero"]); full.setAttribute("aria-label", full.title); };
+    nameFull(); document.addEventListener("fullscreenchange", nameFull);
+    full.onclick = () => { (document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()).catch(() => { }); canvas.focus(); };
+    // a phone held sideways. The device's own orientation is asked, not the window's shape: an open keyboard also makes the window wide
+    const turn = document.querySelector("#turn");
+    turn.lastElementChild.textContent = say(["Telefonunu dik tut, taşlar rahat sığsın.", "Hold your phone upright so the tiles fit.", "Halte dein Handy hochkant, dann passen alle Steine.",
+      "Pon el móvil en vertical para que quepan las fichas.", "Tiens ton téléphone à la verticale pour voir toutes les tuiles.", "Segure o celular na vertical para caber todas as peças.", "Tieni il telefono in verticale: le tessere ci stanno tutte."]);
+    const askUpright = () => {
+      const o = screen.orientation && screen.orientation.type, wide = o ? o.indexOf("landscape") === 0 : Math.abs(window.orientation || 0) === 90;
+      turn.classList.toggle("on", wide && Math.min(screen.width, screen.height) < 500 && matchMedia("(pointer: coarse)").matches);
+    };
+    askUpright(); ["resize", "orientationchange"].forEach((e) => window.addEventListener(e, () => setTimeout(askUpright, 150)));
+    const quotes = /*SAYINGS*/[["Aristotle", "İyi başlamak, işin yarısıdır.", "Well begun is half done.", "Gut begonnen ist halb gewonnen.", "Bien empezado es medio hecho.", "Bien commencé, c’est à moitié fait.", "Bem começado é meio caminho andado.", "Chi ben comincia è a metà dell’opera."], ["Mustafa Kemal Atatürk", "Hayatta en hakiki mürşit ilimdir.", "The truest guide in life is knowledge.", "Der wahrste Wegweiser im Leben ist das Wissen.", "La guía más verdadera en la vida es el conocimiento.", "Le guide le plus vrai dans la vie est le savoir.", "O guia mais verdadeiro da vida é o conhecimento.", "La guida più vera nella vita è la conoscenza."], ["*", "Bir elin nesi var, iki elin sesi var.", "One hand is quiet; two hands make a clap.", "Eine Hand bleibt still, zwei Hände klatschen.", "Una mano no suena; dos manos aplauden.", "Une main reste muette, deux mains applaudissent.", "Uma mão não faz som; duas batem palmas.", "Una mano non fa rumore, due fanno un applauso."], ["Thomas Edison", "Dahilik, yüzde bir ilham ve yüzde doksan dokuz emektir.", "Genius is one percent inspiration and ninety-nine percent perspiration.", "Genie ist ein Prozent Inspiration und neunundneunzig Prozent Transpiration.", "El genio es un uno por ciento de inspiración y un noventa y nueve por ciento de transpiración.", "Le génie, c’est un pour cent d’inspiration et quatre-vingt-dix-neuf pour cent de transpiration.", "Gênio é um por cento inspiração e noventa e nove por cento transpiração.", "Il genio è l’uno per cento ispirazione e il novantanove per cento sudore."], ["Socrates", "Sorgulanmamış bir hayat yaşanmaya değmez.", "The unexamined life is not worth living.", "Ein ungeprüftes Leben ist nicht lebenswert.", "Una vida sin examen no merece ser vivida.", "Une vie sans examen ne vaut pas d’être vécue.", "Uma vida não examinada não vale a pena ser vivida.", "Una vita senza ricerca non è degna di essere vissuta."], ["*", "Sabırla koruk helva olur.", "With patience, sour grapes turn into sweets.", "Mit Geduld wird aus sauren Trauben Süßes.", "Con paciencia, la uva agria se vuelve dulce.", "Avec de la patience, le raisin vert devient douceur.", "Com paciência, a uva azeda vira doce.", "Con la pazienza l’uva acerba diventa dolce."], ["Marcus Aurelius", "Hayatımız, düşüncelerimizin eseridir.", "Our life is what our thoughts make it.", "Unser Leben ist das, wozu unsere Gedanken es machen.", "Nuestra vida es lo que nuestros pensamientos hacen de ella.", "Notre vie est ce qu’en font nos pensées.", "Nossa vida é o que nossos pensamentos fazem dela.", "La nostra vita è ciò che ne fanno i nostri pensieri."], ["Francis Bacon", "Bilgi güçtür.", "Knowledge is power.", "Wissen ist Macht.", "El conocimiento es poder.", "Le savoir, c’est le pouvoir.", "Conhecimento é poder.", "Il sapere è potere."], ["*", "İşleyen demir ışıldar.", "Iron that works keeps its shine.", "Eisen, das arbeitet, bleibt blank.", "El hierro que trabaja no pierde el brillo.", "Le fer qui travaille reste brillant.", "Ferro que trabalha não perde o brilho.", "Il ferro che lavora resta lucido."], ["Benjamin Franklin", "Bugün yapabileceğini yarına bırakma.", "Never leave till tomorrow what you can do today.", "Verschiebe nicht auf morgen, was du heute tun kannst.", "No dejes para mañana lo que puedes hacer hoy.", "Ne remets pas à demain ce que tu peux faire aujourd’hui.", "Não deixe para amanhã o que pode fazer hoje.", "Non rimandare a domani ciò che puoi fare oggi."], ["Seneca", "Zor oldukları için cesaret edemiyor değiliz; cesaret edemediğimiz için zorlar.", "It is not because things are hard that we do not dare; they are hard because we do not dare.", "Nicht weil es schwer ist, wagen wir es nicht; weil wir es nicht wagen, ist es schwer.", "No es que no nos atrevamos porque las cosas son difíciles; son difíciles porque no nos atrevemos.", "Ce n’est pas parce que c’est difficile que nous n’osons pas ; c’est parce que nous n’osons pas que c’est difficile.", "Não é por ser difícil que não ousamos; é por não ousarmos que é difícil.", "Non è perché le cose sono difficili che non osiamo; è perché non osiamo che sono difficili."], ["*", "Aç tavuk kendini darı ambarında görür.", "A hungry hen dreams of the grain store.", "Ein hungriges Huhn träumt vom Kornspeicher.", "La gallina hambrienta sueña con el granero.", "La poule affamée rêve du grenier à grains.", "Galinha com fome sonha com o celeiro.", "La gallina affamata sogna il granaio."], ["Virgil", "Yapabiliyorlar, çünkü yapabileceklerine inanıyorlar.", "They can because they think they can.", "Sie können es, weil sie glauben, dass sie es können.", "Pueden porque creen que pueden.", "Ils peuvent parce qu’ils croient pouvoir.", "Conseguem porque acreditam que conseguem.", "Possono perché credono di potere."], ["William Shakespeare", "Kısa ve öz söz, aklın ruhudur.", "Brevity is the soul of wit.", "In der Kürze liegt die Seele des Witzes.", "La brevedad es el alma del ingenio.", "La brièveté est l’âme de l’esprit.", "A brevidade é a alma do espírito.", "La brevità è l’anima dell’arguzia."], ["*", "Damlaya damlaya göl olur.", "Drop by drop, a lake is made.", "Tropfen um Tropfen wird ein See.", "Gota a gota se forma un lago.", "Goutte à goutte, on fait un lac.", "Gota a gota se faz um lago.", "Goccia dopo goccia si fa un lago."], ["Miguel de Cervantes", "Çok okuyan ve çok gezen, çok görür ve çok bilir.", "Those who read much and travel much see much and know much.", "Wer viel liest und viel reist, sieht viel und weiß viel.", "El que lee mucho y anda mucho, ve mucho y sabe mucho.", "Qui lit beaucoup et voyage beaucoup voit beaucoup et sait beaucoup.", "Quem muito lê e muito anda, muito vê e muito sabe.", "Chi legge molto e viaggia molto, vede molto e sa molto."], ["Johann Wolfgang von Goethe", "İnsan çabaladıkça yanılır.", "People err as long as they strive.", "Es irrt der Mensch, solang er strebt.", "El ser humano yerra mientras se esfuerza.", "L’homme se trompe tant qu’il cherche.", "O homem erra enquanto se esforça.", "L’uomo erra finché cerca."], ["*", "Bir fincan kahvenin kırk yıl hatırı vardır.", "A cup of coffee is remembered for forty years.", "Eine Tasse Kaffee bleibt vierzig Jahre in Erinnerung.", "Una taza de café se recuerda cuarenta años.", "Une tasse de café ne s’oublie pas avant quarante ans.", "Uma xícara de café é lembrada por quarenta anos.", "Una tazza di caffè si ricorda per quarant’anni."], ["Voltaire", "Bahçemizi ekip biçmeliyiz.", "We must tend our own garden.", "Wir müssen unseren Garten bestellen.", "Hay que cultivar nuestro jardín.", "Il faut cultiver notre jardin.", "É preciso cultivar o nosso jardim.", "Bisogna coltivare il nostro giardino."], ["Jean de La Fontaine", "Koşmak yetmez, vaktinde yola çıkmak gerek.", "Running is no use; you must set off in time.", "Rennen nützt nichts, man muss rechtzeitig losgehen.", "De nada sirve correr; hay que salir a tiempo.", "Rien ne sert de courir ; il faut partir à point.", "De nada serve correr; é preciso sair a tempo.", "Correre non serve; bisogna partire in tempo."], ["*", "Sakla samanı, gelir zamanı.", "Keep the straw; its time will come.", "Heb das Stroh auf, seine Zeit wird kommen.", "Guarda la paja, ya llegará su momento.", "Garde la paille, son heure viendra.", "Guarde a palha, a hora dela chegará.", "Conserva la paglia, verrà il suo momento."], ["Luís de Camões", "Zaman değişir, istekler de değişir.", "Times change, and so do our wishes.", "Die Zeiten ändern sich, und mit ihnen die Wünsche.", "Cambian los tiempos, cambian los deseos.", "Les temps changent, les désirs changent.", "Mudam-se os tempos, mudam-se as vontades.", "Cambiano i tempi, cambiano i desideri."]]/*END*/;
     const proverb = /*PROVERB*/["Atasözü", "Turkish proverb", "Türkisches Sprichwort", "Proverbio turco", "Proverbe turc", "Provérbio turco", "Proverbio turco"]/*END*/;
-    const lamps = document.querySelector("#lamps");
-    for (let i = 0; i < 11; i++) lamps.appendChild(document.createElement("i"));
+    document.querySelector("#head").textContent = say(/*HEAD*/["Yolluk bir söz", "A thought for the road", "Ein Wort für unterwegs", "Una frase para el camino", "Une phrase pour la route", "Uma frase para a viagem", "Una frase per il viaggio"]/*END*/);
+    document.querySelector("#way").textContent = say(/*WAY*/["Yolda", "On the way", "Unterwegs", "En camino", "En route", "A caminho", "In viaggio"]/*END*/);
+    const brew = say(/*BREW*/["Çaylar demleniyor...", "Brewing the tea...", "Der Tee zieht...", "Preparando el té...", "Le thé infuse...", "Preparando o chá...", "Il tè è in infusione..."]/*END*/);
+    document.querySelectorAll(".brew").forEach((b) => { b.firstElementChild.textContent = brew; });
     const progress = (p) => {
+      document.querySelector("#fill").style.width = p * 100 + "%";
       const n = Math.round(p * 100);
-      fill.style.width = (p * 94) + "%";
-      document.querySelector("#pct").textContent = tr ? "%" + n : n + "%";
-      [].forEach.call(lamps.children, (l, i) => l.classList.toggle("on", i <= p * 10 + 0.01));
+      ferry.style.left = (2 + 49.5 * p) + "%";
+      document.querySelectorAll(".pct").forEach((e) => { e.textContent = tr ? "%" + n : n + "%"; });
+      bulbs.forEach((b, i) => b.classList.toggle("on", p * bulbs.length >= i + 0.999));
+      scene.classList.toggle("landed", p >= 1);   // the paw stamps the ticket
     };
     progress(0);
     let qi = Math.floor(Math.random() * quotes.length);
+    const who = document.querySelector("#who");
+    // long words shrink until they fit the ticket
+    const fitText = () => { for (let s = 44; s >= 22; s -= 2) { msg.style.fontSize = "calc(var(--u) * " + s + ")"; if (msg.scrollHeight <= msg.clientHeight + 1 && msg.scrollWidth <= msg.clientWidth + 1) break; } };
     const showQuote = () => { if (msg.dataset.error) return; const q = quotes[qi++ % quotes.length]; msg.textContent = q[1 + li];
-      const who = document.createElement("b"); who.textContent = q[0] === "*" ? proverb[li] : q[0]; msg.appendChild(who); };
+      who.textContent = q[0] === "*" ? proverb[li] : q[0]; fitText();
+      who.style.fontSize = "calc(var(--u) * " + Math.min(31, 620 / who.textContent.length) + ")"; };
+    const showProblem = (text) => { msg.dataset.error = "1"; msg.textContent = text; who.textContent = ""; fitText(); };
     showQuote();
-    const quoteTimer = setInterval(showQuote, 3500);
+    const quoteTimer = setInterval(showQuote, 5500);
     const buildUrl = "Build";
     const config = {
-      dataUrl: buildUrl + "/c7e96cdb470dd523b227a781460a73d3.data.unityweb",
-      frameworkUrl: buildUrl + "/adb5e80dcddeb67104b2ad8cc1f7d150.framework.js.unityweb",
-      codeUrl: buildUrl + "/a8266939fb60013af8fe6e2bdbf767e8.wasm.unityweb",
+      dataUrl: buildUrl + "/f2cc1cbe3b5ca3b8b28d5d31a4d29d9c.data.unityweb",
+      frameworkUrl: buildUrl + "/09eb37956947b6233bd6e5cb75a5a029.framework.js.unityweb",
+      codeUrl: buildUrl + "/23a3c572a560c3b2e6bac08b72a90891.wasm.unityweb",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "STudio3474",
       productName: "Bospurrus Mahjong",
-      productVersion: "0.32.3",
-      // phones report 3x; 2x keeps iOS Safari inside its memory limits
-      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
-      showBanner: (text, type) => { if (type === "error") { msg.dataset.error = "1"; msg.textContent = text; } },
+      productVersion: "0.32.4",
+      // phones report 3x; 2x keeps iOS Safari inside its memory limits, and so does a ceiling of 4.2 million pixels on big tablets
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(4.2e6 / Math.max(1, canvas.clientWidth * canvas.clientHeight)))),
+      showBanner: (text, type) => { if (type === "error") showProblem(text); },
       errorHandler: onUnityError,
       // saves (PlayerPrefs) reach the browser storage by themselves, the way Unity now recommends
       autoSyncPersistentDataPath: true
@@ -179,10 +307,9 @@
     const gl2 = (() => { try { return !!document.createElement("canvas").getContext("webgl2"); } catch (e) { return false; } })();
     if (!gl2) {
       clearInterval(quoteTimer);
-      msg.dataset.error = "1";
-      msg.textContent = say(["Tarayıcın bu oyunu açamıyor. Chrome, Safari ya da Edge'in güncel sürümünü dene.", "Your browser can't run this game. Please try an up-to-date Chrome, Safari or Edge.",
+      showProblem(say(["Tarayıcın bu oyunu açamıyor. Chrome, Safari ya da Edge'in güncel sürümünü dene.", "Your browser can't run this game. Please try an up-to-date Chrome, Safari or Edge.",
         "Dein Browser kann das Spiel nicht öffnen. Versuch es mit einem aktuellen Chrome, Safari oder Edge.", "Tu navegador no puede abrir el juego. Prueba con Chrome, Safari o Edge actualizados.",
-        "Ton navigateur ne peut pas ouvrir le jeu. Essaie Chrome, Safari ou Edge à jour.", "Seu navegador não consegue abrir o jogo. Tente o Chrome, Safari ou Edge atualizado.", "Il tuo browser non riesce ad aprire il gioco. Prova Chrome, Safari o Edge aggiornati."]);
+        "Ton navigateur ne peut pas ouvrir le jeu. Essaie Chrome, Safari ou Edge à jour.", "Seu navegador não consegue abrir o jogo. Tente o Chrome, Safari ou Edge atualizado.", "Il tuo browser non riesce ad aprire il gioco. Prova Chrome, Safari o Edge aggiornati."]));
     }
     // The game moved to this address in December 2026. Unity keeps a web save under the MD5 of the
     // page's folder address, so a player coming from the old address would start from zero. Once, before the game starts,
@@ -223,7 +350,7 @@
       } catch (e) { end("no storage"); }
     });
     const script = document.createElement("script");
-    script.src = buildUrl + "/a4867b85992aee1f879625bf8f72f284.loader.js";
+    script.src = buildUrl + "/e2981bc37531832fd8d6770ddf553fab.loader.js";
     script.onload = () => {
       createUnityInstance(canvas, config, p => progress(p * 0.9))
         .then((instance) => {
@@ -251,11 +378,11 @@
           [300, 1500, 4000].forEach(function (t) { setTimeout(sendInsets, t); });
           window.addEventListener("resize", function () { setTimeout(sendInsets, 200); });
           window.addEventListener("orientationchange", function () { setTimeout(sendInsets, 400); });
-          clearInterval(quoteTimer); progress(1); setTimeout(() => { loading.style.transition = "opacity .35s"; loading.style.opacity = "0"; setTimeout(() => { loading.style.display = "none"; }, 380); }, 350); })
-        .catch(e => { msg.textContent = String(e); });
+          clearInterval(quoteTimer); progress(1); setTimeout(() => { loading.style.transition = "opacity .35s"; loading.style.opacity = "0"; setTimeout(() => { loading.style.display = "none"; }, 380); }, 700); })
+        .catch(e => showProblem(String(e)));
     };
-    script.onerror = () => { msg.textContent = say(["Oyun dosyaları yüklenemedi. Sayfayı yenile.", "The game files could not be loaded. Please reload the page.", "Die Spieldateien konnten nicht geladen werden. Bitte lade die Seite neu.",
-      "No se pudieron cargar los archivos. Recarga la página.", "Les fichiers du jeu n'ont pas pu être chargés. Recharge la page.", "Não foi possível carregar os arquivos. Recarregue a página.", "Impossibile caricare i file del gioco. Ricarica la pagina."]); };
+    script.onerror = () => { showProblem(say(["Oyun dosyaları yüklenemedi. Sayfayı yenile.", "The game files could not be loaded. Please reload the page.", "Die Spieldateien konnten nicht geladen werden. Bitte lade die Seite neu.",
+      "No se pudieron cargar los archivos. Recarga la página.", "Les fichiers du jeu n'ont pas pu être chargés. Recharge la page.", "Não foi possível carregar os arquivos. Recarregue a página.", "Impossibile caricare i file del gioco. Ricarica la pagina."])); };
     if (gl2) moveOldSave().then((what) => { window.bospurrusSaveMove = what; document.body.appendChild(script); });
   </script>
 </body>
