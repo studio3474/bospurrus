@@ -173,6 +173,15 @@
       return true;
     };
 
+    // the name box (Plugins/WebGL/BospurrusApp.jslib): the game listens to every key of the page and swallows it, so while
+    // the box is open its keys stop here, before the game's own listeners; Escape closes the box, not the window behind it
+    ["keydown", "keyup", "keypress"].forEach((k) => window.addEventListener(k, (e) => {
+      const box = document.getElementById("bospurrus-prompt");
+      if (!box) return;
+      e.stopImmediatePropagation();
+      if (k === "keydown" && e.key === "Escape" && !e.isComposing) { e.preventDefault(); box.dispatchEvent(new Event("bospurrus-cancel")); }
+    }, true));
+
     const canvas = document.querySelector("#unity-canvas");
     const loading = document.querySelector("#loading");
     // ---- which picture: a festival first, then the time of year (Core.SeasonPacks.Opening; Turkey time, as in the game).
@@ -285,13 +294,13 @@
     const quoteTimer = setInterval(showQuote, 5500);
     const buildUrl = "Build";
     const config = {
-      dataUrl: buildUrl + "/f2cc1cbe3b5ca3b8b28d5d31a4d29d9c.data.unityweb",
-      frameworkUrl: buildUrl + "/09eb37956947b6233bd6e5cb75a5a029.framework.js.unityweb",
-      codeUrl: buildUrl + "/23a3c572a560c3b2e6bac08b72a90891.wasm.unityweb",
+      dataUrl: buildUrl + "/bd033b2c691652e3c496acbeda75864d.data.unityweb",
+      frameworkUrl: buildUrl + "/545708abbbd9b5c836005fc4fb71d082.framework.js.unityweb",
+      codeUrl: buildUrl + "/6461fd19c5ec76659e651f2edffc1485.wasm.unityweb",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "STudio3474",
       productName: "Bospurrus Mahjong",
-      productVersion: "0.32.4",
+      productVersion: "0.32.5",
       // phones report 3x; 2x keeps iOS Safari inside its memory limits, and so does a ceiling of 4.2 million pixels on big tablets
       devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(4.2e6 / Math.max(1, canvas.clientWidth * canvas.clientHeight)))),
       showBanner: (text, type) => { if (type === "error") showProblem(text); },
@@ -350,7 +359,7 @@
       } catch (e) { end("no storage"); }
     });
     const script = document.createElement("script");
-    script.src = buildUrl + "/e2981bc37531832fd8d6770ddf553fab.loader.js";
+    script.src = buildUrl + "/06004e255a993ab010c4afacd09932a7.loader.js";
     script.onload = () => {
       createUnityInstance(canvas, config, p => progress(p * 0.9))
         .then((instance) => {

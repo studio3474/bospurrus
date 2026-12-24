@@ -17,8 +17,9 @@ LIBRARIES
 - Facebook SDK for Unity - Meta Platforms, Inc., Facebook Platform licence. Only for the optional Facebook sign-in.
 
 ART AND SOUND
-The drawings, characters and cafe art were made for Studio3474. The music and nearly all
+The drawings, characters and cafe art were made for Studio3474. The music and most
 sounds were composed and generated in code by Studio3474.
+Tile sounds (tap, tray, break): cut and layered by us from "Impact Sounds" by Kenney - https://kenney.nl (CC0 1.0).
 Cat miaows and purr: recordings released to the public domain (CC0 1.0) on OpenGameArt.org, edited by us:
 - "Cat Purr & Meow" by Kerzoven - https://opengameart.org/content/cat-purr-meow
 - "Meow" by IgnasD - https://opengameart.org/content/meow
