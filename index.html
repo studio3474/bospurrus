@@ -293,14 +293,25 @@
     showQuote();
     const quoteTimer = setInterval(showQuote, 5500);
     const buildUrl = "Build";
+    // Two copies of the pictures: DXT for computers and ASTC for phones (an iPhone cannot read DXT and would unpack every
+    // picture to four times its memory). The build writes the phone file's name here; empty = only one copy.
+    const PHONE_DATA = "022f0eee44f507c9e7bffb20afd3b5a0.data.unityweb";
+    function phonePictures() {
+      if (!PHONE_DATA) return false;
+      try {
+        const gl = document.createElement("canvas").getContext("webgl2");
+        return !!gl && !gl.getExtension("WEBGL_compressed_texture_s3tc") && !!gl.getExtension("WEBGL_compressed_texture_astc");
+      } catch (e) { return false; }
+    }
+
     const config = {
-      dataUrl: buildUrl + "/bd033b2c691652e3c496acbeda75864d.data.unityweb",
-      frameworkUrl: buildUrl + "/545708abbbd9b5c836005fc4fb71d082.framework.js.unityweb",
-      codeUrl: buildUrl + "/6461fd19c5ec76659e651f2edffc1485.wasm.unityweb",
+      dataUrl: buildUrl + "/" + (phonePictures() ? PHONE_DATA : "38971d4706f42b7cf7c1fd75dcb6703b.data.unityweb"),
+      frameworkUrl: buildUrl + "/69db04470c796f8eae16186c0a23b0af.framework.js.unityweb",
+      codeUrl: buildUrl + "/bc17b28f31130aae41d82dc5ffc67001.wasm.unityweb",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "STudio3474",
       productName: "Bospurrus Mahjong",
-      productVersion: "0.32.5",
+      productVersion: "0.32.6",
       // phones report 3x; 2x keeps iOS Safari inside its memory limits, and so does a ceiling of 4.2 million pixels on big tablets
       devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2, Math.max(1, Math.sqrt(4.2e6 / Math.max(1, canvas.clientWidth * canvas.clientHeight)))),
       showBanner: (text, type) => { if (type === "error") showProblem(text); },
@@ -359,7 +370,7 @@
       } catch (e) { end("no storage"); }
     });
     const script = document.createElement("script");
-    script.src = buildUrl + "/06004e255a993ab010c4afacd09932a7.loader.js";
+    script.src = buildUrl + "/ee872fd1b43678465815cd51d149c688.loader.js";
     script.onload = () => {
       createUnityInstance(canvas, config, p => progress(p * 0.9))
         .then((instance) => {
